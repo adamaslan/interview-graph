@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A generic comparison of Solutions Architect, Forward Deployed Engineer and Engineer roles at a consulting firm."><title>Solutions Architect vs FDE vs Engineer | Interview graph</title><style>
+:root{color-scheme:light dark;--bg:#f7f3ea;--paper:#fffdf7;--ink:#1c1917;--soft:#57534e;--line:#d6cfc2;--accent:#2f5d50}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 system-ui,sans-serif}header,main,footer{max-width:880px;margin:auto;padding:24px}header{border-bottom:1px solid var(--line);display:flex;gap:16px;flex-wrap:wrap;align-items:center}header strong{margin-right:auto}a{color:var(--accent);text-underline-offset:3px}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}h1{font-size:clamp(32px,6vw,52px);line-height:1.12;letter-spacing:-.035em;margin:30px 0 20px}h2{font-size:27px;line-height:1.3;border-top:1px solid var(--line);padding-top:34px;margin-top:44px;scroll-margin-top:20px}h3{font-size:20px;margin-top:30px}p,li{overflow-wrap:anywhere}blockquote{margin:24px 0;padding:4px 24px;border-left:4px solid var(--accent);background:var(--paper)}table{width:100%;border-collapse:collapse;font-size:15px;display:block;overflow-x:auto}td,th{padding:12px;text-align:left;border:1px solid var(--line);min-width:110px}th{background:var(--paper)}pre{overflow:auto;padding:20px;background:var(--paper);border:1px solid var(--line)}code{font-size:.9em}.toc{background:var(--paper);padding:16px 24px;border:1px solid var(--line);border-radius:8px}.toc ul{padding-left:22px}button,.download{font:inherit;background:var(--paper);color:var(--accent);padding:7px 12px;border:1px solid var(--line);border-radius:6px;cursor:pointer}footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}@media(max-width:500px){header,main,footer{padding:18px}body{font-size:16px}h2{font-size:24px}blockquote{padding-left:16px}table{font-size:14px}}@media(prefers-color-scheme:dark){:root{--bg:#191715;--paper:#221f1c;--ink:#ede7dc;--soft:#b8b0a4;--line:#4a433b;--accent:#9bc9b9}}@media print{header button,.download{display:none}body{background:white;color:black;font-size:11pt}header,main,footer{max-width:none;padding:0}h2{break-after:avoid}table,blockquote{break-inside:avoid}a{color:inherit}.toc{display:none}}
+</style></head><body><header><strong>INTERVIEW GRAPH / STUDY</strong><a href="../">Back to graph</a><a href="solutions-cram.html">Solutions cram</a><button type="button" onclick="window.print()">Print</button></header><main>
+<h1>Solutions Architect vs Forward Deployed Engineer vs Engineer</h1>
+<p>A generic way to tell three common technical roles apart at a consulting firm, especially a cloud and AI consultancy. Titles vary a lot between firms, so use this to ask better questions, not to assume what any one posting means.</p>
+<h2 id="side-by-side">Side by side</h2>
+<table><thead><tr><th>Role</th><th>Center of gravity</th><th>Typical outputs</th><th>Success looks like</th></tr></thead><tbody>
+<tr><th>Solutions Architect</th><td>Shaping the right solution with the customer, before and during delivery</td><td>Discovery notes, options with trade-offs, reference architectures, proposals, scoped plans, design reviews</td><td>The customer picks a sound plan, the scope holds, and the design survives contact with delivery</td></tr>
+<tr><th>Forward Deployed Engineer</th><td>Building working software inside the customer's real environment and workflow</td><td>Prototypes that become production tools, integrations, data and permission fixes, short feedback loops with users</td><td>People actually use it, it runs in their environment, and it keeps working after the engineer leaves</td></tr>
+<tr><th>Engineer</th><td>Building and operating reusable components and services</td><td>Maintainable code, tests, pipelines, shared libraries, runbooks, monitoring</td><td>Reliable, reviewed, reusable work delivered at a steady pace</td></tr>
+</tbody></table>
+<h2 id="what-changes">What actually changes between them</h2>
+<ul>
+<li><strong>Who you talk to most.</strong> Architects spend more time with sponsors and stakeholders, FDEs with the people who use the tool daily, engineers with other engineers and reviewers.</li>
+<li><strong>How ambiguous the work is.</strong> Architects and FDEs start from a fuzzy problem. Engineers more often start from a defined ticket or design.</li>
+<li><strong>Where the code lives.</strong> FDE code often ships inside the customer's setup, so access, security review and handover matter. Engineer code more often lives in a shared repo with its own release process.</li>
+<li><strong>What you leave behind.</strong> Architects leave a decision and a plan. FDEs leave a running tool. Engineers leave a component other people can build on.</li>
+<li><strong>Travel and presence.</strong> Customer-facing roles can involve more time on site or in customer calls. Ask rather than assume.</li>
+</ul>
+<h2 id="consulting-lens">The consulting-firm lens</h2>
+<ul>
+<li>Work is scoped, sold and measured by outcomes, so unclear scope is a risk to name early.</li>
+<li>Repeatable assets (templates, accelerators, reference builds) are how one good project becomes many.</li>
+<li>Cloud partner ecosystems shape the tools on offer, but the customer's constraints decide what is right.</li>
+<li>Trust is part of the product. Explain trade-offs plainly, say what you do not know, and write down what was decided.</li>
+<li>Internal-facing versions of these roles exist too. The customers are colleagues in sales, delivery or operations, and the same habits apply.</li>
+</ul>
+<h2 id="how-they-hand-off">How the three hand off</h2>
+<ol>
+<li>The architect frames the problem and picks a direction with the customer.</li>
+<li>The FDE builds the first working version where the users are and learns what the plan missed.</li>
+<li>The engineer hardens what worked into something reusable and supportable.</li>
+<li>Lessons flow back to the architect, so the next proposal is better.</li>
+</ol>
+<h2 id="positioning">Positioning yourself</h2>
+<p>Pick one real project of your own and practice telling it three ways: as a design decision (architect), as something you shipped to real users and adjusted (FDE), and as a component you made reliable and reusable (engineer). The facts stay the same. The emphasis changes. Keep a number, a trade-off and one thing that went wrong ready for each version.</p>
+<h2 id="questions">Questions that clarify any of these roles</h2>
+<ul>
+<li>What does a good first ninety days produce for this role?</li>
+<li>How is the work split between customer-facing time and hands-on building?</li>
+<li>Who reviews the work, and how do decisions get recorded?</li>
+<li>What is expected to be reusable afterward, and who owns it?</li>
+<li>How much of the role is travel, on-site time or customer calls?</li>
+<li>Where does this role hand off to the next one, and what does a good handoff look like?</li>
+</ul>
+<h2 id="background-reading">Background reading</h2>
+<ul><li><a href="https://cloud.google.com/architecture/framework">Google Cloud Well-Architected Framework</a></li><li><a href="https://66degrees.com/">66degrees company site</a></li></ul>
+</main><footer>Generic study notes, not a description of any specific job posting or company team. Role titles and duties differ between firms; confirm details with the hiring team.</footer></body></html>
