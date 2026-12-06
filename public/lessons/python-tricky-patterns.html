@@ -2,63 +2,488 @@
 :root{color-scheme:light dark;--bg:#f7f3ea;--paper:#fffdf7;--ink:#1c1917;--soft:#57534e;--line:#d6cfc2;--accent:#2f5d50}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 system-ui,sans-serif}header,main,footer{max-width:880px;margin:auto;padding:24px}header{border-bottom:1px solid var(--line);display:flex;gap:16px;flex-wrap:wrap;align-items:center}header strong{margin-right:auto}a{color:var(--accent);text-underline-offset:3px}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}h1{font-size:clamp(32px,6vw,52px);line-height:1.12;letter-spacing:-.035em;margin:30px 0 20px}h2{font-size:27px;line-height:1.3;border-top:1px solid var(--line);padding-top:34px;margin-top:44px;scroll-margin-top:20px}h3{font-size:20px;margin-top:30px}p,li{overflow-wrap:anywhere}blockquote{margin:24px 0;padding:4px 24px;border-left:4px solid var(--accent);background:var(--paper)}table{width:100%;border-collapse:collapse;font-size:15px;display:block;overflow-x:auto}td,th{padding:12px;text-align:left;border:1px solid var(--line);min-width:110px}th{background:var(--paper)}pre{overflow:auto;padding:20px;background:var(--paper);border:1px solid var(--line)}code{font-size:.9em}.toc{background:var(--paper);padding:16px 24px;border:1px solid var(--line);border-radius:8px}.toc ul{padding-left:22px}button,.download{font:inherit;background:var(--paper);color:var(--accent);padding:7px 12px;border:1px solid var(--line);border-radius:6px;cursor:pointer}footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}@media(max-width:500px){header,main,footer{padding:18px}body{font-size:16px}h2{font-size:24px}blockquote{padding-left:16px}table{font-size:14px}}@media(prefers-color-scheme:dark){:root{--bg:#191715;--paper:#221f1c;--ink:#ede7dc;--soft:#b8b0a4;--line:#4a433b;--accent:#9bc9b9}}@media print{header button,.download{display:none}body{background:white;color:black;font-size:11pt}header,main,footer{max-width:none;padding:0}h2{break-after:avoid}table,blockquote{break-inside:avoid}a{color:inherit}.toc{display:none}}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}figure{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden}figure img{display:block;width:100%;height:auto}figcaption{padding:10px 12px;font-size:14px;line-height:1.4}</style></head><body><header><strong>INTERVIEW GRAPH / STUDY</strong><a href="../">Back to graph</a><a href="python-day1.html">Python Day 1</a><button type="button" onclick="window.print()">Print</button></header><main><h1>Tricky Python patterns: 25 ideas from a small API</h1>
-<p>The 25 trickiest Python ideas from a small price-comparison API with an optional AI step, written as general patterns. It connects each idea to the matching Python Day 1 sections and the Python fundamentals nodes in the graph. Nothing here is specific to one codebase.</p>
+<p>The 25 trickiest Python ideas from a small price-comparison API with an optional AI step, written as general patterns. It connects each idea to the matching Python Day 1 sections and the Python fundamentals nodes in the graph. Nothing here is specific to one codebase. Every snippet is small, generic and runnable on its own with plain Python 3 (no packages). The output shown is what it printed when run.</p>
 <p>Python Day 1 is <a href="python-day1.html">here</a>. Node names below match the Python fundamentals nodes in the graph.</p>
 <h2 id="p1">1. Try several fallbacks in order</h2><p>Loop over a list of options, try each one, and move to the next when a call fails. <em>Why it is tricky:</em> You must treat a broken credential differently from a flaky service, and still return something sensible when every option fails.</p>
 <p>Graph nodes: try / except / else / finally, Retries with backoff and idempotency</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>def flaky(name):
+    if name == &quot;a&quot;:
+        raise ConnectionError(&quot;a is down&quot;)
+    if name == &quot;b&quot;:
+        raise PermissionError(&quot;b rejects our key&quot;)
+    return f&quot;answer from {name}&quot;
+
+def first_working(options):
+    errors = []
+    for name in options:
+        try:
+            return flaky(name), errors
+        except (ConnectionError, PermissionError) as exc:
+            errors.append(f&quot;{name}: {type(exc).__name__}&quot;)
+    return None, errors
+
+print(first_working([&quot;a&quot;, &quot;b&quot;, &quot;c&quot;]))
+print(first_working([&quot;a&quot;, &quot;b&quot;]))</code></pre>
+<p>Output:</p>
+<pre><code>(&#x27;answer from c&#x27;, [&#x27;a: ConnectionError&#x27;, &#x27;b: PermissionError&#x27;])
+(None, [&#x27;a: ConnectionError&#x27;, &#x27;b: PermissionError&#x27;])</code></pre>
 <h2 id="p2">2. Allow-lists instead of trust</h2><p>Only accept values that pass a fixed rule, such as a required name suffix, even for values set by an override. <em>Why it is tricky:</em> A safety rule that lives in one place is hard to bypass. The same rule copied across the code is easy to forget.</p>
 <p>Graph nodes: Enum for closed sets, assert: invariants, not validation</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>ALLOWED_SUFFIX = &quot;:free&quot;
+
+def pick_model(requested, default=&quot;demo-model:free&quot;):
+    # One rule, in one place. Overrides go through it too.
+    return requested if requested and requested.endswith(ALLOWED_SUFFIX) else default
+
+print(pick_model(&quot;big-model:free&quot;))
+print(pick_model(&quot;big-model&quot;))      # rejected, falls back
+print(pick_model(None))</code></pre>
+<p>Output:</p>
+<pre><code>big-model:free
+demo-model:free
+demo-model:free</code></pre>
 <h2 id="p3">3. Config list with a built-in backup, de-duplicated in order</h2><p>Read a saved list when it exists, otherwise use a built-in default, then remove duplicates while keeping the order. <em>Why it is tricky:</em> A missing or broken file has to be ignored on purpose, and plain set() would lose the order.</p>
 <p>Practice in Day 1: <a href="python-day1.html#script-3-recent-unique-items">Script 3: recent unique items</a></p>
 <p>Graph nodes: dict: ordered hash table, EAFP vs LBYL</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import json
+from pathlib import Path
+
+DEFAULT = [&quot;milk&quot;, &quot;eggs&quot;, &quot;milk&quot;, &quot;bread&quot;]
+
+def load_items(path):
+    try:
+        data = json.loads(Path(path).read_text())
+        items = data if isinstance(data, list) and data else DEFAULT
+    except (OSError, json.JSONDecodeError):
+        items = DEFAULT              # missing or broken file is ignored on purpose
+    return list(dict.fromkeys(items))  # de-duplicate, keep first-seen order
+
+print(load_items(&quot;/no/such/file.json&quot;))
+print(list(set(DEFAULT)))  # set() alone gives no order guarantee</code></pre>
+<p>Output:</p>
+<pre><code>[&#x27;milk&#x27;, &#x27;eggs&#x27;, &#x27;bread&#x27;]
+[&#x27;bread&#x27;, &#x27;milk&#x27;, &#x27;eggs&#x27;]</code></pre>
 <h2 id="p4">4. A time budget for a whole sequence of calls</h2><p>Give the whole walk one overall limit, not only a limit per call. <em>Why it is tricky:</em> A limit per call can add up to a very long wait. You also have to decide what happens to work cancelled halfway.</p>
 <p>Graph nodes: Timeouts and cancellation, asyncio: one thread, one loop</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import asyncio
+
+async def call(name, seconds):
+    await asyncio.sleep(seconds)
+    return name
+
+async def walk():
+    done = []
+    for name, secs in [(&quot;a&quot;, 0.1), (&quot;b&quot;, 0.1), (&quot;c&quot;, 5)]:
+        done.append(await call(name, secs))
+    return done
+
+async def main():
+    try:
+        print(await asyncio.wait_for(walk(), timeout=0.5))  # one budget for the whole walk
+    except asyncio.TimeoutError:
+        print(&quot;budget used up; the slow call was cancelled&quot;)
+
+asyncio.run(main())</code></pre>
+<p>Output:</p>
+<pre><code>budget used up; the slow call was cancelled</code></pre>
 <h2 id="p5">5. A step that never raises</h2><p>Return a result plus a reason instead of raising, so the caller can always fall back to a plain default. <em>Why it is tricky:</em> Every caller depends on the two-part return shape, and the reason text often reaches the user.</p>
 <p>Graph nodes: The exception hierarchy, None and sentinels</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>def safe_summary(text):
+    &quot;&quot;&quot;Never raises. Returns (result, reason).&quot;&quot;&quot;
+    try:
+        if not text.strip():
+            return &quot;no summary&quot;, &quot;empty input&quot;
+        return text.split(&quot;.&quot;)[0] + &quot;.&quot;, &quot;ok&quot;
+    except Exception as exc:
+        return &quot;no summary&quot;, f&quot;failed: {type(exc).__name__}&quot;
+
+print(safe_summary(&quot;Cheap and close. Also open late.&quot;))
+print(safe_summary(&quot;   &quot;))
+print(safe_summary(None))</code></pre>
+<p>Output:</p>
+<pre><code>(&#x27;Cheap and close.&#x27;, &#x27;ok&#x27;)
+(&#x27;no summary&#x27;, &#x27;empty input&#x27;)
+(&#x27;no summary&#x27;, &#x27;failed: AttributeError&#x27;)</code></pre>
 <h2 id="p6">6. Sorting errors into kinds</h2><p>Treat a rejected credential, a rate limit, a server error, a network error and an empty reply as different cases. <em>Why it is tricky:</em> Retrying the wrong kind wastes time. Giving up on the wrong kind throws away a good option.</p>
 <p>Graph nodes: TypeError vs ValueError (and friends), The exception hierarchy</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>class AuthError(Exception): pass
+class RateLimit(Exception): pass
+class ServerError(Exception): pass
+
+RETRYABLE = (RateLimit, ServerError)
+
+def attempt(i):
+    errors = [RateLimit(&quot;slow down&quot;), ServerError(&quot;500&quot;), None]
+    if errors[i]:
+        raise errors[i]
+    return &quot;ok&quot;
+
+for i in range(3):
+    try:
+        print(i, attempt(i))
+    except RETRYABLE as exc:
+        print(i, &quot;retry later:&quot;, type(exc).__name__)
+    except AuthError:
+        print(i, &quot;give up on this option&quot;)</code></pre>
+<p>Output:</p>
+<pre><code>0 retry later: RateLimit
+1 retry later: ServerError
+2 ok</code></pre>
 <h2 id="p7">7. Keeping secrets out of logs and responses</h2><p>Read a secret from the environment only, and log only the kind of failure. <em>Why it is tricky:</em> Code that builds messages and writes logs is exactly where a secret leaks by accident.</p>
 <p>Graph nodes: Configuration through os.environ, logging, not print</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import logging, os
+logging.basicConfig(level=logging.INFO, format=&quot;%(levelname)s %(message)s&quot;)
+log = logging.getLogger(&quot;demo&quot;)
+
+os.environ[&quot;DEMO_API_KEY&quot;] = &quot;sk-secret-123&quot;   # normally set outside the code
+
+def call_service():
+    key = os.environ.get(&quot;DEMO_API_KEY&quot;)
+    if not key:
+        raise RuntimeError(&quot;missing key&quot;)
+    raise ConnectionError(f&quot;failed with key {key}&quot;)  # the bug: message holds the secret
+
+try:
+    call_service()
+except Exception as exc:
+    log.error(&quot;call failed: %s&quot;, type(exc).__name__)  # log the kind only, never str(exc)</code></pre>
+<p>Output:</p>
+<pre><code></code></pre>
 <h2 id="p8">8. Distance between two coordinates</h2><p>Compute great-circle distance with the haversine formula. <em>Why it is tricky:</em> The math is dense, and a clamp is needed so rounding error cannot break the inverse sine.</p>
 <p>Graph nodes: Numbers: int, float, Decimal, Operators: /, //, %, **</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>from math import radians, sin, cos, asin, sqrt
+
+def haversine_miles(lat1, lon1, lat2, lon2):
+    dlat, dlon = radians(lat2 - lat1), radians(lon2 - lon1)
+    a = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlon / 2) ** 2
+    return 3958.8 * 2 * asin(min(1.0, sqrt(a)))   # min() guards against rounding above 1
+
+print(round(haversine_miles(40.7128, -74.0060, 42.3601, -71.0589), 1))  # New York to Boston
+print(haversine_miles(10, 10, 10, 10))</code></pre>
+<p>Output:</p>
+<pre><code>190.2
+0.0</code></pre>
 <h2 id="p9">9. Scoring with a price plus a cost per mile</h2><p>Combine two measures into one score so a slightly pricier nearby option can beat a cheap far one. <em>Why it is tricky:</em> The weight is a judgment call, and you must filter by every hard limit before scoring.</p>
 <p>Practice in Day 1: <a href="python-day1.html#q10-deterministic-tie-breaking">Q10: deterministic tie-breaking</a></p>
 <p>Graph nodes: min/max with key functions</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>options = [
+    {&quot;name&quot;: &quot;far cheap&quot;, &quot;price&quot;: 10.0, &quot;miles&quot;: 12},
+    {&quot;name&quot;: &quot;near pricey&quot;, &quot;price&quot;: 11.0, &quot;miles&quot;: 1},
+]
+COST_PER_MILE = 0.25
+MAX_MILES = 15
+
+def score(o):
+    return o[&quot;price&quot;] + COST_PER_MILE * o[&quot;miles&quot;]
+
+eligible = [o for o in options if o[&quot;miles&quot;] &lt;= MAX_MILES]   # hard limits first
+for o in eligible:
+    print(o[&quot;name&quot;], score(o))
+print(&quot;best:&quot;, min(eligible, key=score)[&quot;name&quot;])</code></pre>
+<p>Output:</p>
+<pre><code>far cheap 13.0
+near pricey 11.25
+best: near pricey</code></pre>
 <h2 id="p10">10. Repeatable sorting</h2><p>Sort by the score, then by a second key such as the name, so ties always come out in the same order. <em>Why it is tricky:</em> Without the second key, equal scores can reorder between runs and make tests flaky.</p>
 <p>Practice in Day 1: <a href="python-day1.html#q10-deterministic-tie-breaking">Q10: deterministic tie-breaking</a>, <a href="python-day1.html#bug-a-disappearing-order-and-unstable-ties">Bug A: unstable ties</a>, <a href="python-day1.html#script-4-take-the-next-jobs">Script 4: take the next jobs</a></p>
 <p>Graph nodes: sorted() vs reversed() vs .sort()</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>items = [(&quot;pharmacy b&quot;, 5.0), (&quot;pharmacy a&quot;, 5.0), (&quot;pharmacy c&quot;, 4.0)]
+
+# Sort by score, then name, so ties always come out the same way.
+print(sorted(items, key=lambda x: (x[1], x[0])))
+
+# Without the second key, ties keep the input order, which may change between runs.
+print(sorted(items, key=lambda x: x[1]))</code></pre>
+<p>Output:</p>
+<pre><code>[(&#x27;pharmacy c&#x27;, 4.0), (&#x27;pharmacy a&#x27;, 5.0), (&#x27;pharmacy b&#x27;, 5.0)]
+[(&#x27;pharmacy c&#x27;, 4.0), (&#x27;pharmacy b&#x27;, 5.0), (&#x27;pharmacy a&#x27;, 5.0)]</code></pre>
 <h2 id="p11">11. Lambda with a default argument</h2><p>Freeze a loop variable by passing it as a default, so the small function sees the value from its own turn. <em>Why it is tricky:</em> Without the default, every function sees the last loop value. This is the trickiest single line in the whole app.</p>
 <p>Graph nodes: Closures and late binding, lambda: one-expression functions</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>late = [lambda: i for i in range(3)]
+frozen = [lambda i=i: i for i in range(3)]
+
+print([f() for f in late])    # [2, 2, 2]  every function sees the last i
+print([f() for f in frozen])  # [0, 1, 2]  default argument freezes each turn</code></pre>
+<p>Output:</p>
+<pre><code>[2, 2, 2]
+[0, 1, 2]</code></pre>
 <h2 id="p12">12. Switching off one limit for one step</h2><p>Reuse the same ranking code, but pass an unlimited cap for the step where the limit does not apply. <em>Why it is tricky:</em> A limit meant for the visit must not silently hide the cheaper drug. Passing the override on purpose beats copying the function.</p>
 <p>Graph nodes: Pure functions and side effects, Keyword-only and positional-only parameters</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>def rank(options, limit=3):
+    ordered = sorted(options, key=lambda o: o[&quot;price&quot;])
+    return ordered[:limit]
+
+options = [{&quot;n&quot;: &quot;x&quot;, &quot;price&quot;: 9}, {&quot;n&quot;: &quot;y&quot;, &quot;price&quot;: 3}, {&quot;n&quot;: &quot;z&quot;, &quot;price&quot;: 5}, {&quot;n&quot;: &quot;w&quot;, &quot;price&quot;: 1}]
+print([o[&quot;n&quot;] for o in rank(options)])
+# For the step where the cap must not hide anything, reuse the function with no cap.
+print([o[&quot;n&quot;] for o in rank(options, limit=None)])</code></pre>
+<p>Output:</p>
+<pre><code>[&#x27;w&#x27;, &#x27;y&#x27;, &#x27;z&#x27;]
+[&#x27;w&#x27;, &#x27;y&#x27;, &#x27;z&#x27;, &#x27;x&#x27;]</code></pre>
 <h2 id="p13">13. Matching names that differ in case and spacing</h2><p>Normalize both sides, then compare using sets. <em>Why it is tricky:</em> People and AI type names slightly differently, and a miss silently hides valid results.</p>
 <p>Practice in Day 1: <a href="python-day1.html#2-lists-sets-and-dictionaries-express-different-questions">Lists, sets and dictionaries</a>, <a href="python-day1.html#q3-dictionary-membership">Q3: dictionary membership</a></p>
 <p>Graph nodes: set and frozenset, String methods return new strings</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>def norm(s):
+    return &quot; &quot;.join(s.lower().split())
+
+wanted = {norm(n) for n in [&quot;Amoxicillin  500MG&quot;, &quot;ibuprofen&quot;]}
+stock = [&quot;amoxicillin 500mg&quot;, &quot;IBUPROFEN &quot;, &quot;aspirin&quot;]
+print([s for s in stock if norm(s) in wanted])
+print(&quot;IBUPROFEN &quot; in {&quot;ibuprofen&quot;})  # exact match misses</code></pre>
+<p>Output:</p>
+<pre><code>[&#x27;amoxicillin 500mg&#x27;, &#x27;IBUPROFEN &#x27;]
+False</code></pre>
 <h2 id="p14">14. Filter, then transform</h2><p>Keep only the items that meet the rules, using a comprehension with a condition. <em>Why it is tricky:</em> An empty optional rule means everything passes, which is a special case hidden inside a one-line filter.</p>
 <p>Practice in Day 1: <a href="python-day1.html#q5-filter-then-transform">Q5: filter, then transform</a>, <a href="python-day1.html#3-comprehensions-and-stable-sorting">Comprehensions and stable sorting</a></p>
 <p>Graph nodes: Comprehensions, any() and all() short-circuit</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>rows = [{&quot;name&quot;: &quot;a&quot;, &quot;price&quot;: 4}, {&quot;name&quot;: &quot;b&quot;, &quot;price&quot;: 9}, {&quot;name&quot;: &quot;c&quot;, &quot;price&quot;: 2}]
+
+def cheap(rows, max_price=None):
+    # An empty optional rule means everything passes.
+    return [r[&quot;name&quot;].upper() for r in rows if max_price is None or r[&quot;price&quot;] &lt;= max_price]
+
+print(cheap(rows, 5))
+print(cheap(rows))
+print(cheap(rows, 0))   # 0 is a real limit; &quot;if max_price&quot; would get this wrong</code></pre>
+<p>Output:</p>
+<pre><code>[&#x27;A&#x27;, &#x27;C&#x27;]
+[&#x27;A&#x27;, &#x27;B&#x27;, &#x27;C&#x27;]
+[]</code></pre>
 <h2 id="p15">15. A regex that refuses a number followed by a unit</h2><p>Read a price from free text, but use a negative lookahead so under 10 miles is not read as a price. <em>Why it is tricky:</em> Lookaheads do not consume text, and a small pattern change can quietly change which numbers match.</p>
 <p>Graph nodes: re: regular expressions</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import re
+
+pattern = re.compile(r&quot;\$?(\d+(?:\.\d+)?)(?!\s*(?:miles?|mi)\b)&quot;)
+
+print(pattern.findall(&quot;Costs $12.50 and 3 miles away&quot;))
+print(re.findall(r&quot;\$?(\d+(?:\.\d+)?)&quot;, &quot;Costs $12.50 and 3 miles away&quot;))  # no lookahead</code></pre>
+<p>Output:</p>
+<pre><code>[&#x27;12.50&#x27;]
+[&#x27;12.50&#x27;, &#x27;3&#x27;]</code></pre>
 <h2 id="p16">16. Longest name wins</h2><p>Try the longest candidate names first so a short name cannot cut a longer one off. <em>Why it is tricky:</em> The order you try things in is part of the logic, and it is easy to get backwards.</p>
 <p>Practice in Day 1: <a href="python-day1.html#q10-deterministic-tie-breaking">Q10: deterministic tie-breaking</a></p>
 <p>Graph nodes: min/max with key functions, sorted() vs reversed() vs .sort()</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import re
+
+names = [&quot;Metformin&quot;, &quot;Metformin XR&quot;]
+text = &quot;Do you have metformin xr in stock?&quot;
+
+for name in sorted(names, key=len, reverse=True):   # longest first
+    if re.search(re.escape(name), text, re.IGNORECASE):
+        print(&quot;matched:&quot;, name)
+        break
+
+for name in names:                                  # wrong order: short name wins
+    if name.lower() in text.lower():
+        print(&quot;wrong order matched:&quot;, name)
+        break</code></pre>
+<p>Output:</p>
+<pre><code>matched: Metformin XR
+wrong order matched: Metformin</code></pre>
 <h2 id="p17">17. Never trust a reply from a model</h2><p>Strip any code fence, parse the JSON, keep only the allowed fields and run them through the same rules as any other input. Fall back to a default on any problem. <em>Why it is tricky:</em> Replies can be wrong in many ways: wrong type, extra chatter, negative numbers. None may reach saved data.</p>
 <p>Graph nodes: json: the wire format boundary, dataclasses do not validate; pydantic does, TypedDict for JSON-shaped dicts</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import json, re
+
+ALLOWED = {&quot;name&quot;, &quot;max_price&quot;}
+
+def clean_reply(raw):
+    raw = re.sub(r&quot;^```(?:json)?\s*|\s*```$&quot;, &quot;&quot;, raw.strip())   # strip a code fence
+    try:
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError
+        out = {k: v for k, v in data.items() if k in ALLOWED}
+        if not isinstance(out.get(&quot;max_price&quot;, 0), (int, float)) or out.get(&quot;max_price&quot;, 0) &lt; 0:
+            raise ValueError
+        return out
+    except (ValueError, TypeError):
+        return {}   # fall back to a default on any problem
+
+print(clean_reply(&#x27;```json\n{&quot;name&quot;: &quot;x&quot;, &quot;max_price&quot;: 5, &quot;evil&quot;: 1}\n```&#x27;))
+print(clean_reply(&#x27;{&quot;max_price&quot;: -4}&#x27;))
+print(clean_reply(&quot;Sure! Here you go&quot;))</code></pre>
+<p>Output:</p>
+<pre><code>{&#x27;name&#x27;: &#x27;x&#x27;, &#x27;max_price&#x27;: 5}
+{}
+{}</code></pre>
 <h2 id="p18">18. Telling a model which values are allowed</h2><p>Build the instruction from the real list of options in the data, and ask for JSON only. <em>Why it is tricky:</em> The prompt must stay in sync with the data, or the model invents values the code cannot match.</p>
 <p>Graph nodes: Enum for closed sets, Literal and Final</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import json
+
+CATEGORIES = [&quot;pharmacy&quot;, &quot;clinic&quot;, &quot;lab&quot;]   # the real list, from the data
+
+prompt = (
+    &quot;Classify the request. Reply with JSON only: &quot;
+    + json.dumps({&quot;category&quot;: &quot;one of &quot; + &quot;, &quot;.join(CATEGORIES)})
+)
+print(prompt)</code></pre>
+<p>Output:</p>
+<pre><code>Classify the request. Reply with JSON only: {&quot;category&quot;: &quot;one of pharmacy, clinic, lab&quot;}</code></pre>
 <h2 id="p19">19. Small prompts and capped replies</h2><p>Send only the fields that are needed, ask for a fixed shape, and cut the reply to a maximum length. <em>Why it is tricky:</em> This limits what leaves your server and what comes back.</p>
 <p>Graph nodes: f-strings, Slicing and shallow copies</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import json
+
+def build_prompt(record):
+    needed = {k: record[k] for k in (&quot;name&quot;, &quot;zip&quot;)}   # send only what is needed
+    return &quot;Return JSON {\&quot;ok\&quot;: bool}. Data: &quot; + json.dumps(needed)
+
+record = {&quot;name&quot;: &quot;Sam&quot;, &quot;zip&quot;: &quot;02139&quot;, &quot;email&quot;: &quot;sam@example.com&quot;, &quot;notes&quot;: &quot;private&quot;}
+print(build_prompt(record))
+
+reply = &quot;x&quot; * 1000
+print(len(reply[:200]))   # cap the reply length</code></pre>
+<p>Output:</p>
+<pre><code>Return JSON {&quot;ok&quot;: bool}. Data: {&quot;name&quot;: &quot;Sam&quot;, &quot;zip&quot;: &quot;02139&quot;}
+200</code></pre>
 <h2 id="p20">20. Input rules on the request model</h2><p>Set bounds on length, price and radius, clean up whitespace before the length checks, and reject infinite or not-a-number values. <em>Why it is tricky:</em> The order of checks matters, and not-a-number values can break later steps.</p>
 <p>Graph nodes: dataclasses do not validate; pydantic does, Type hints are not enforcement</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import math
+from dataclasses import dataclass
+
+@dataclass
+class Query:
+    text: str
+    max_price: float
+    radius: float
+
+    def __post_init__(self):
+        self.text = &quot; &quot;.join(self.text.split())            # clean whitespace first
+        if not 1 &lt;= len(self.text) &lt;= 50:
+            raise ValueError(&quot;text length&quot;)
+        for v in (self.max_price, self.radius):
+            if math.isnan(v) or math.isinf(v) or v &lt; 0:     # nan compares False to everything
+                raise ValueError(&quot;bad number&quot;)
+
+for args in [(&quot;  aspirin  &quot;, 10, 5), (&quot;   &quot;, 10, 5), (&quot;x&quot;, float(&quot;nan&quot;), 5)]:
+    try:
+        print(Query(*args))
+    except ValueError as exc:
+        print(&quot;rejected:&quot;, exc)</code></pre>
+<p>Output:</p>
+<pre><code>Query(text=&#x27;aspirin&#x27;, max_price=10, radius=5)
+rejected: text length
+rejected: bad number</code></pre>
 <h2 id="p21">21. Skip a bad row, do not stop</h2><p>Check each data row, log the ones that fail and keep going. <em>Why it is tricky:</em> One bad row should not take down the whole list, but skipped rows must still be visible in the logs.</p>
 <p>Graph nodes: EAFP vs LBYL, logging, not print, Comprehensions</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import logging
+logging.basicConfig(level=logging.WARNING, format=&quot;%(levelname)s %(message)s&quot;)
+
+rows = [{&quot;name&quot;: &quot;a&quot;, &quot;price&quot;: &quot;4.5&quot;}, {&quot;name&quot;: &quot;b&quot;, &quot;price&quot;: &quot;n/a&quot;}, {&quot;name&quot;: &quot;c&quot;, &quot;price&quot;: &quot;2&quot;}]
+good = []
+for i, row in enumerate(rows):
+    try:
+        good.append({&quot;name&quot;: row[&quot;name&quot;], &quot;price&quot;: float(row[&quot;price&quot;])})
+    except (KeyError, ValueError):
+        logging.warning(&quot;skipped row %d&quot;, i)   # skipped, but visible
+print(good)</code></pre>
+<p>Output:</p>
+<pre><code>[{&#x27;name&#x27;: &#x27;a&#x27;, &#x27;price&#x27;: 4.5}, {&#x27;name&#x27;: &#x27;c&#x27;, &#x27;price&#x27;: 2.0}]</code></pre>
 <h2 id="p22">22. A cache keyed on the file&#x27;s change time and size</h2><p>Keep parsed data in memory and reload only when the file&#x27;s change time or size changes. <em>Why it is tricky:</em> Two quick writes can share a timestamp, which is why size is part of the key.</p>
 <p>Graph nodes: functools.lru_cache, functools.cached_property, Hashability and the __eq__/__hash__ contract</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import json, os, tempfile
+
+_cache = {&quot;key&quot;: None, &quot;data&quot;: None}
+
+def load(path):
+    st = os.stat(path)
+    key = (st.st_mtime_ns, st.st_size)   # size helps when two writes share a timestamp
+    if _cache[&quot;key&quot;] != key:
+        print(&quot;reloading&quot;)
+        _cache[&quot;key&quot;], _cache[&quot;data&quot;] = key, json.load(open(path))
+    return _cache[&quot;data&quot;]
+
+with tempfile.NamedTemporaryFile(&quot;w&quot;, suffix=&quot;.json&quot;, delete=False) as f:
+    json.dump([1, 2], f)
+print(load(f.name))
+print(load(f.name))   # cached, no reload
+with open(f.name, &quot;w&quot;) as g:
+    json.dump([1, 2, 3], g)
+print(load(f.name))
+os.remove(f.name)</code></pre>
+<p>Output:</p>
+<pre><code>reloading
+[1, 2]
+[1, 2]
+reloading
+[1, 2, 3]</code></pre>
 <h2 id="p23">23. Clean error replies</h2><p>Replace the default error with one that leaves out the echoed input. <em>Why it is tricky:</em> A not-a-number value in the echo cannot be turned into JSON, which would turn a 422 into a 500.</p>
 <p>Graph nodes: Custom exceptions, Exception chaining: raise ... from</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>import json
+
+def error_body(errors):
+    # Drop the echoed input: it may hold values json cannot encode.
+    return {&quot;error&quot;: &quot;invalid request&quot;, &quot;fields&quot;: [e[&quot;field&quot;] for e in errors]}
+
+errors = [{&quot;field&quot;: &quot;price&quot;, &quot;input&quot;: float(&quot;nan&quot;)}]
+try:
+    json.dumps({&quot;detail&quot;: errors}, allow_nan=False)
+except ValueError as exc:
+    print(&quot;default reply would break:&quot;, exc)
+print(json.dumps(error_body(errors)))</code></pre>
+<p>Output:</p>
+<pre><code>default reply would break: Out of range float values are not JSON compliant
+{&quot;error&quot;: &quot;invalid request&quot;, &quot;fields&quot;: [&quot;price&quot;]}</code></pre>
 <h2 id="p24">24. A catch-all that records a status</h2><p>Run the job, record it as completed, skipped or failed, and turn any crash into a failed run. <em>Why it is tricky:</em> Skipped (nothing matched) must not look like failed, and a run must never get stuck half done.</p>
 <p>Graph nodes: try / except / else / finally, The exception hierarchy</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>def run_job(job):
+    status = &quot;failed&quot;
+    try:
+        matched = job()
+        status = &quot;completed&quot; if matched else &quot;skipped&quot;   # nothing matched is not a failure
+    except Exception:
+        status = &quot;failed&quot;                                 # any crash is recorded
+    finally:
+        print(&quot;recorded:&quot;, status)                        # never left half done
+    return status
+
+run_job(lambda: [&quot;hit&quot;])
+run_job(lambda: [])
+run_job(lambda: 1 / 0)</code></pre>
+<p>Output:</p>
+<pre><code>recorded: completed
+recorded: skipped
+recorded: failed</code></pre>
 <h2 id="p25">25. Bounded memory and a short allowed list</h2><p>Drop the oldest saved items once a cap is reached, and let only the known front end call the API. <em>Why it is tricky:</em> Unbounded memory and an open cross-site rule are the two quiet ways a small demo goes wrong.</p>
 <p>Practice in Day 1: <a href="python-day1.html#trace-c-bounded-history">Trace C: bounded history</a>, <a href="python-day1.html#script-3-recent-unique-items">Script 3: recent unique items</a></p>
 <p>Graph nodes: deque: O(1) at both ends, dict: ordered hash table</p>
+<p><strong>Run it and see:</strong></p>
+<pre><code>from collections import deque
+
+history = deque(maxlen=3)
+for q in [&quot;a&quot;, &quot;b&quot;, &quot;c&quot;, &quot;d&quot;, &quot;e&quot;]:
+    history.append(q)          # oldest is dropped once the cap is hit
+print(list(history))
+
+ALLOWED_ORIGINS = {&quot;https://app.example.com&quot;}
+for origin in [&quot;https://app.example.com&quot;, &quot;https://evil.example.net&quot;]:
+    print(origin, origin in ALLOWED_ORIGINS)</code></pre>
+<p>Output:</p>
+<pre><code>[&#x27;c&#x27;, &#x27;d&#x27;, &#x27;e&#x27;]
+https://app.example.com True
+https://evil.example.net False</code></pre>
 <h2 id="videos">Short videos</h2><ul><li><a href="https://www.youtube.com/watch?v=i-dyn6sDFoI">Await keyword explained (short)</a> (items 4 and 5)</li><li><a href="https://www.youtube.com/watch?v=q_yk3oV14hE">Python AsyncIO Explained in 9 Minutes</a> (item 4)</li><li><a href="https://www.youtube.com/watch?v=fyg9gBGuoKs">Why a lambda default argument does not update as you expect</a> (item 11)</li><li><a href="https://www.youtube.com/watch?v=tNSOaA1z6Uo">Closures in Python, explained with animations</a> (item 11)</li><li><a href="https://www.youtube.com/watch?v=3dt4OGnU5sM">Python comprehensions: how they work and why to use them</a> (items 3, 14 and 21)</li></ul></main><footer>Practice material. Examples are hypothetical unless explicitly labelled otherwise. No private recruiting details or project artifacts are included.</footer></body></html>
+
