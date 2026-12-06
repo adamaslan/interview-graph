@@ -4,6 +4,8 @@ A four-hour, write-it-yourself lesson for a live coding exam. Start with choices
 
 Use Python 3.10 or newer, a plain editor and a terminal. No account, API, paid tool or autocomplete is needed. Keep your own attempts before opening a hint or solution. All data below is invented practice data.
 
+Related: [25 tricky Python patterns from a small API](python-tricky-patterns.html), each tied back to the sections below and to the Python fundamentals nodes.
+
 ## Your 240-minute route
 
 Use elapsed time, not wall-clock time. The route includes three five-minute breaks. If you finish a task early, do its stretch prompt and explain your complexity aloud. If stuck for five minutes, write one concrete input/output example, then open one hint. At the time boundary, record what remains and move on. A four-hour practice allocation is not a promise that everyone will finish at the same speed.
